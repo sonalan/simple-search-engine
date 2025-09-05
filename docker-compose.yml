@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  backend:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: search-engine-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/static-data:/app/static-data
+      - backend-data:/app/vector_data
+    environment:
+      - PYTHONUNBUFFERED=1
+    networks:
+      - search-engine-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  frontend:
+    build: 
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: search-engine-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - search-engine-network
+    environment:
+      - NODE_ENV=production
+
+volumes:
+  backend-data:
+    driver: local
+
+networks:
+  search-engine-network:
+    driver: bridge
